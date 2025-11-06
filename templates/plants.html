@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Plants - Roof Garden Chatbot{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-green-600 mb-4">Your Plant Collection 🌱</h1>
+        <p class="text-gray-600">Manage and learn about your selected plants.</p>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">Manage Your Plants</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h3 class="font-medium mb-3">Your Current Plants</h3>
+                <div id="plantsList" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Current plants loaded here -->
+                </div>
+            </div>
+            <div>
+                <h3 class="font-medium mb-3">Available Plants (Add / Remove)</h3>
+                <div id="suggestionsList" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Suggestions will be loaded here -->
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 text-right flex items-center justify-end gap-3">
+            <button id="showAddFormBtn" onclick="showAddForm()" class="bg-blue-600 text-white px-5 py-2 rounded-md hover:bg-blue-700">Add Plant</button>
+            <button id="saveSelection" class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700">Save Selection</button>
+        </div>
+
+        <div id="addForm" class="hidden mt-4 bg-gray-50 p-4 rounded">
+            <h4 class="font-medium mb-2">Add Plant</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input id="addPlantName" type="text" placeholder="Plant name (e.g. Basil)" class="px-3 py-2 border rounded" />
+
+                <div class="flex gap-2">
+                    <button onclick="submitAddForm()" class="bg-green-600 text-white px-4 py-2 rounded">Add</button>
+                    <button onclick="hideAddForm()" class="bg-gray-300 px-4 py-2 rounded">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- kept for backward compatibility; current plants displayed above -->
+    
+    <div class="text-center">
+        <a href="/care" class="bg-green-600 text-white px-8 py-3 rounded-md hover:bg-green-700 inline-block">
+            View Care Tips
+        </a>
+    </div>
+</div>
+
+<script>
+// Manage current and suggested plants
+document.addEventListener('DOMContentLoaded', () => {
+    loadCurrentAndSuggestions();
+    document.getElementById('saveSelection').addEventListener('click', saveSelection);
+});
+
+let selectedPlants = [];
+
+async function loadCurrentAndSuggestions() {
+    const plantsList = document.getElementById('plantsList');
+    const suggestionsList = document.getElementById('suggestionsList');
+
+    try {
+        // Fetch current user selection
+        const curRes = await fetch('/api/plants/current');
+        const curJson = await curRes.json();
+        selectedPlants = curJson.selected_plants || [];
+
+        // Fetch all available plants
+        const allRes = await fetch('/api/plants/all');
+        const allPlants = await allRes.json();
+
+        // Flatten plant categories into array
+        let available = [];
+        for (const key in allPlants) {
+            if (Array.isArray(allPlants[key])) available = available.concat(allPlants[key]);
+        }
+
+        // Render current plants
+        plantsList.innerHTML = selectedPlants.length ? selectedPlants.map(p => renderPlantCard(p, true)).join('') : `<div class="text-gray-600">No plants selected yet.</div>`;
+
+        // Render suggestions (show available plants, mark selected)
+        suggestionsList.innerHTML = available.map(p => renderSuggestionCard(p, selectedPlants.includes(p))).join('');
+    } catch (err) {
+        console.error('Failed to load plants:', err);
+        plantsList.innerHTML = `<div class="text-red-600">Failed to load plants</div>`;
+        suggestionsList.innerHTML = '';
+    }
+}
+
+function renderPlantCard(name, removable) {
+    return `
+        <div class="bg-white p-4 rounded-lg shadow text-center">
+            <div class="text-2xl mb-2">🌿</div>
+            <div class="font-medium mb-2">${name}</div>
+            ${removable ? `<button class="text-sm text-red-600" onclick="togglePlant('${escapeHtml(name)}')">Remove</button>` : ''}
+        </div>`;
+}
+
+function renderSuggestionCard(name, isSelected) {
+    return `
+        <div class="bg-white p-4 rounded-lg shadow text-center">
+            <div class="text-2xl mb-2">🌱</div>
+            <div class="font-medium mb-2">${name}</div>
+            <button class="px-3 py-1 rounded ${isSelected ? 'bg-red-500 text-white' : 'bg-green-600 text-white'}" onclick="togglePlant('${escapeHtml(name)}')">${isSelected ? 'Remove' : 'Add'}</button>
+        </div>`;
+}
+
+function escapeHtml(text) {
+    return text.replace(/'/g, "\\'");
+}
+
+async function togglePlant(name) {
+    const idx = selectedPlants.indexOf(name);
+    if (idx > -1) {
+        selectedPlants.splice(idx, 1);
+        await saveSelection();
+        loadCurrentAndSuggestions();
+        return;
+    }
+
+    selectedPlants.push(name);
+    try {
+        const res = await fetch('/api/plants/select', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plants: selectedPlants })
+        });
+
+        if (res.ok) {
+            loadCurrentAndSuggestions();
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function saveSelection() {
+    try {
+        const res = await fetch('/api/plants/select', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plants: selectedPlants })
+        });
+
+        if (res.ok) {
+            loadCurrentAndSuggestions();
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+function showAddForm() {
+    document.getElementById('addForm').classList.remove('hidden');
+    document.getElementById('showAddFormBtn').disabled = true;
+}
+
+function hideAddForm() {
+    document.getElementById('addForm').classList.add('hidden');
+    document.getElementById('showAddFormBtn').disabled = false;
+    document.getElementById('addPlantName').value = '';
+}
+
+async function submitAddForm() {
+    const name = document.getElementById('addPlantName').value.trim();
+    if (!name) return;
+
+    try {
+        const curRes = await fetch('/api/plants/current');
+        const cur = await curRes.json();
+        let sel = cur.selected_plants || [];
+        if (!sel.includes(name)) sel.push(name);
+
+        const saveRes = await fetch('/api/plants/select', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ plants: sel })
+        });
+
+        if (saveRes.ok) {
+            hideAddForm();
+            loadCurrentAndSuggestions();
+        }
+    } catch (err) { console.error(err); }
+}
+</script>
+{% endblock %}

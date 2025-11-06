@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Roof Garden Chatbot{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6 mt-10">
+    <h2 class="text-2xl font-bold text-center text-green-600 mb-6">Login</h2>
+    
+    <form id="loginForm" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Username</label>
+            <input type="text" id="username" required 
+                   class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Password</label>
+            <input type="password" id="password" required 
+                   class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+        </div>
+        
+        <button type="submit" 
+                class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+            Login
+        </button>
+    </form>
+    
+    <div id="message" class="mt-4 text-center"></div>
+    
+    <p class="mt-4 text-center text-sm text-gray-600">
+        Don't have an account? <a href="{{ url_for('register') }}" class="text-green-600 hover:text-green-500">Register here</a>
+    </p>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const messageDiv = document.getElementById('message');
+    
+    try {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ username, password })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            messageDiv.innerHTML = '<p class="text-green-600">Login successful! Redirecting...</p>';
+            setTimeout(() => window.location.href = '/landing', 1000);
+        } else {
+            messageDiv.innerHTML = `<p class="text-red-600">${data.error}</p>`;
+        }
+    } catch (error) {
+        messageDiv.innerHTML = '<p class="text-red-600">Login failed. Please try again.</p>';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Roof Garden Chatbot{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-green-50 min-h-screen">
+    <nav class="bg-green-600 text-white p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">🌱 Roof Garden Chatbot</h1>
+            {% if request.endpoint not in ['login', 'register'] %}
+            <div class="space-x-4 flex items-center">
+                <a href="{{ url_for('landing') }}" class="hover:text-green-200">Home</a>
+                <a href="{{ url_for('plants') }}" class="hover:text-green-200">Plants</a>
+                <a href="{{ url_for('care') }}" class="hover:text-green-200">Care Tips</a>
+                <a href="{{ url_for('disease') }}" class="hover:text-green-200">Disease Chat</a>
+                {% if current_username %}
+                    <span class="ml-4">Hey {{ current_username }}</span>
+                {% endif %}
+                <button onclick="logout()" class="ml-4 hover:text-green-200">Logout</button>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout');
+                window.location.href = '/login';
+            } catch (error) {
+                console.error('Logout failed:', error);
+            }
+        }
+    </script>
+</body>
+</html>

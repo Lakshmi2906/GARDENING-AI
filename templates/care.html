@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Care Tips - Roof Garden Chatbot{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-green-600 mb-4">Daily Care Tips 🌱</h1>
+        <p class="text-gray-600">Get personalized daily care tips for your plants.</p>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div class="mb-4">
+            <h3 class="text-lg font-semibold">Your Plants</h3>
+            <div id="userPlantsList" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3">
+                <!-- user's selected plants will appear here; click to view day tips -->
+            </div>
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold">Day <span id="currentDay">1</span> Care Tips for <span id="currentPlantName">(select a plant)</span></h2>
+            <div class="space-x-2">
+                <button onclick="previousDay()" class="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600">
+                    Previous
+                </button>
+                <button onclick="nextDay()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                    Next Day
+                </button>
+            </div>
+        </div>
+
+        <div id="tipsContainer" class="space-y-4">
+            <!-- Tips will be loaded here -->
+        </div>
+
+        <div class="mt-6 text-center">
+            <button onclick="skipToNextDay()" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
+                Skip to Next Day
+            </button>
+        </div>
+    </div>
+    
+    <div class="bg-green-50 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-green-700 mb-3">Quick Actions</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a href="/plants" class="bg-white p-4 rounded-lg shadow text-center hover:shadow-md transition-shadow">
+                <div class="text-2xl mb-2">🌱</div>
+                <div class="font-medium">Manage Plants</div>
+            </a>
+            <a href="/disease" class="bg-white p-4 rounded-lg shadow text-center hover:shadow-md transition-shadow">
+                <div class="text-2xl mb-2">🔍</div>
+                <div class="font-medium">Disease Check</div>
+            </a>
+            <button onclick="refreshTips()" class="bg-white p-4 rounded-lg shadow text-center hover:shadow-md transition-shadow">
+                <div class="text-2xl mb-2">🔄</div>
+                <div class="font-medium">Refresh Tips</div>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDay = 1;
+let currentPlant = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadUserPlants();
+});
+
+async function loadUserPlants() {
+    try {
+        const res = await fetch('/api/plants/current');
+        const json = await res.json();
+        const plants = json.selected_plants || [];
+        const container = document.getElementById('userPlantsList');
+
+        if (!plants.length) {
+            container.innerHTML = '<div class="text-gray-600">No plants selected. Add some on the Plants page.</div>';
+            return;
+        }
+
+        container.innerHTML = plants.map(p => `
+            <div class="bg-white p-3 rounded shadow text-center cursor-pointer" onclick="selectPlant('${p}')">
+                <div class="text-xl mb-2">🌿</div>
+                <div class="font-medium">${p}</div>
+            </div>
+        `).join('');
+    } catch (err) {
+        console.error('Failed to load user plants', err);
+    }
+}
+
+async function selectPlant(plant) {
+    currentPlant = plant;
+    currentDay = 1;
+    document.getElementById('currentPlantName').textContent = plant;
+    document.getElementById('currentDay').textContent = currentDay;
+    await loadDailyTips();
+}
+
+async function loadDailyTips() {
+    if (!currentPlant) {
+        displayError('Please select a plant to view tips');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/tips/daily?day=${currentDay}&plant=${encodeURIComponent(currentPlant)}`);
+        const data = await response.json();
+
+        if (response.ok) {
+            displayTips(data.tips);
+            document.getElementById('currentDay').textContent = data.day;
+        } else {
+            displayError('Failed to load tips');
+        }
+    } catch (error) {
+        displayError('Error loading tips');
+    }
+}
+
+function displayTips(tips) {
+    const container = document.getElementById('tipsContainer');
+    container.innerHTML = (tips || []).map((tip, index) => `
+        <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
+                        ${index + 1}
+                    </div>
+                </div>
+                <div class="ml-3">
+                    <p class="text-green-800">${tip}</p>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function displayError(message) {
+    const container = document.getElementById('tipsContainer');
+    container.innerHTML = `
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+            <p class="text-red-800">${message}</p>
+        </div>
+    `;
+}
+
+function nextDay() {
+    currentDay++;
+    loadDailyTips();
+}
+
+function previousDay() {
+    if (currentDay > 1) {
+        currentDay--;
+        loadDailyTips();
+    }
+}
+
+function skipToNextDay() {
+    nextDay();
+}
+
+function refreshTips() {
+    loadDailyTips();
+}
+</script>
+{% endblock %}

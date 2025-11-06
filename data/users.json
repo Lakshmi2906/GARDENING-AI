@@ -1,0 +1,15 @@
+[
+  {
+    "id": "ab810d07-8449-45c4-b156-4887a86613be",
+    "username": "sundar",
+    "password": "$2b$12$goToskWQkB0vy1J5JmncVuulgJix90kIL4yjl3M0/N3lrmdmBraxW",
+    "selected_plants": [
+      "Spinach",
+      "Marigold",
+      "Rose",
+      "Hibiscus",
+      "Sunflower"
+    ],
+    "location": "salem"
+  }
+]

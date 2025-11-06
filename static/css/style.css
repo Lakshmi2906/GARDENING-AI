@@ -1,0 +1,48 @@
+/* Custom styles for Roof Garden Chatbot */
+
+.plant-card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.plant-card:hover {
+    transform: translateY(-2px);
+}
+
+.message-bubble {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-container {
+    scrollbar-width: thin;
+    scrollbar-color: #10b981 #f3f4f6;
+}
+
+.chat-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chat-container::-webkit-scrollbar-track {
+    background: #f3f4f6;
+}
+
+.chat-container::-webkit-scrollbar-thumb {
+    background: #10b981;
+    border-radius: 3px;
+}
+
+.loading-dots::after {
+    content: '';
+    animation: dots 1.5s steps(5, end) infinite;
+}
+
+@keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60% { content: '...'; }
+    90%, 100% { content: ''; }
+}

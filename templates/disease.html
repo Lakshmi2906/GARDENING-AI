@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Disease Chat - Roof Garden Chatbot{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-green-600 mb-4">Plant Disease Diagnosis 🔍</h1>
+        <p class="text-gray-600">Describe symptoms or upload an image to get AI-powered disease diagnosis.</p>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div id="chatContainer" class="h-96 overflow-y-auto border border-gray-200 rounded-lg p-4 mb-4">
+            <div class="text-center text-gray-500 py-8">
+                Start a conversation by describing plant symptoms or uploading an image...
+            </div>
+        </div>
+        
+        <form id="diagnosisForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Describe Symptoms</label>
+                <textarea id="symptomText" rows="3" placeholder="Describe what you observe on your plant (yellowing leaves, spots, wilting, etc.)" 
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500"></textarea>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Upload Plant Image (Optional)</label>
+                <input type="file" id="plantImage" accept="image/*" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            
+            <button type="submit" 
+                    class="w-full bg-green-600 text-white py-3 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                Get Diagnosis
+            </button>
+        </form>
+        
+        <div id="rateLimitMessage" class="mt-4 text-center text-sm text-gray-600">
+            Rate limit: 5 requests per minute
+        </div>
+    </div>
+    
+    <div class="bg-blue-50 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-blue-700 mb-3">Tips for Better Diagnosis</h3>
+        <ul class="space-y-2 text-blue-800">
+            <li>• Take clear, well-lit photos of affected plant parts</li>
+            <li>• Describe symptoms in detail (color, texture, location)</li>
+            <li>• Mention recent changes in care or environment</li>
+            <li>• Include information about plant type and age</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+let chatContainer = document.getElementById('chatContainer');
+
+document.getElementById('diagnosisForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const symptomText = document.getElementById('symptomText').value;
+    const plantImage = document.getElementById('plantImage').files[0];
+    
+    if (!symptomText && !plantImage) {
+        alert('Please provide either symptom description or upload an image');
+        return;
+    }
+    
+    // Add user message to chat
+    addMessage('user', symptomText || 'Image uploaded for analysis');
+    
+    // Show loading message
+    const loadingId = addMessage('bot', 'Analyzing your plant... Please wait.');
+    
+    try {
+        const formData = new FormData();
+        if (symptomText) formData.append('symptom', symptomText);
+        if (plantImage) formData.append('image', plantImage);
+        
+        const response = await fetch('/api/disease/diagnose', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        // Remove loading message
+        document.getElementById(loadingId).remove();
+        
+        if (response.ok) {
+            displayDiagnosis(data.diagnosis);
+        } else {
+            addMessage('bot', `Error: ${data.error}`, 'error');
+        }
+    } catch (error) {
+        document.getElementById(loadingId).remove();
+        addMessage('bot', 'Failed to get diagnosis. Please try again.', 'error');
+    }
+    
+    // Clear form
+    document.getElementById('symptomText').value = '';
+    document.getElementById('plantImage').value = '';
+});
+
+function addMessage(sender, message, type = 'normal') {
+    const messageId = 'msg_' + Date.now();
+    const messageDiv = document.createElement('div');
+    messageDiv.id = messageId;
+    messageDiv.className = `mb-4 ${sender === 'user' ? 'text-right' : 'text-left'}`;
+    
+    const bubbleClass = sender === 'user' 
+        ? 'bg-green-600 text-white' 
+        : type === 'error' 
+            ? 'bg-red-100 text-red-800 border border-red-300'
+            : 'bg-gray-100 text-gray-800';
+    
+    messageDiv.innerHTML = `
+        <div class="inline-block max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${bubbleClass}">
+            ${message}
+        </div>
+    `;
+    
+    chatContainer.appendChild(messageDiv);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+    
+    return messageId;
+}
+
+function displayDiagnosis(diagnosis) {
+    if (diagnosis.error) {
+        addMessage('bot', diagnosis.error, 'error');
+        return;
+    }
+    
+    const diagnosisHtml = `
+        <div class="space-y-3">
+            <div><strong>Disease:</strong> ${diagnosis.disease}</div>
+            <div><strong>Causes:</strong> ${diagnosis.causes}</div>
+            <div><strong>Treatment:</strong> ${diagnosis.treatment}</div>
+            <div><strong>Prevention:</strong> ${diagnosis.prevention}</div>
+        </div>
+    `;
+    
+    addMessage('bot', diagnosisHtml);
+}
+
+// Clear chat history on page load
+document.addEventListener('DOMContentLoaded', () => {
+    chatContainer.innerHTML = '<div class="text-center text-gray-500 py-8">Start a conversation by describing plant symptoms or uploading an image...</div>';
+});
+</script>
+{% endblock %}

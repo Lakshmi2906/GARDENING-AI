@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Roof Garden Chatbot{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-green-600 mb-4">Welcome to Your Roof Garden! 🌱</h1>
+        <p class="text-gray-600">Get personalized plant suggestions based on your location and weather conditions.</p>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">Tell us your location</h2>
+        <div class="flex gap-4">
+            <input type="text" id="locationInput" placeholder="Enter your city or zip" 
+                   class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
+            <button onclick="suggestPlant()" 
+                    class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700">
+                Suggest Plant
+            </button>
+        </div>
+    </div>
+
+    <div id="suggestedPlantArea" class="hidden bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-semibold mb-4">Suggested Plants</h2>
+        <div id="suggestionResult" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </div>
+</div>
+
+<script>
+async function suggestPlant() {
+    const loc = document.getElementById('locationInput').value.trim();
+    if (!loc) return;
+
+    try {
+        const response = await fetch('/api/plants/suggestions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ location: loc })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error('Failed');
+
+        // Pick a simple suggestion list
+        const suggestions = data.suggestions || data;
+        let result = [];
+        for (const cat of ['flowers','fruits','vegetables','others','houseplants','succulents']) {
+            if (Array.isArray(suggestions[cat]) && suggestions[cat].length) {
+                result = result.concat(suggestions[cat].slice(0,2));
+            }
+        }
+
+        const area = document.getElementById('suggestedPlantArea');
+        const resultDiv = document.getElementById('suggestionResult');
+        resultDiv.innerHTML = result.map(p => `
+            <div class="bg-green-50 p-4 rounded shadow text-center">
+                <div class="text-lg font-medium mb-2">${p}</div>
+                <div class="text-sm mb-3">Suggested for ${loc}</div>
+                <button class="bg-green-600 text-white px-4 py-1 rounded" onclick="addSuggestedPlant('${p}')">Add</button>
+            </div>
+        `).join('');
+
+        area.classList.remove('hidden');
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function addSuggestedPlant(plant) {
+    const loc = document.getElementById('locationInput').value.trim();
+    if (!loc) return;
+    
+    try {
+        const curRes = await fetch('/api/plants/current');
+        const cur = await curRes.json();
+        let sel = cur.selected_plants || [];
+        if (!sel.includes(plant)) sel.push(plant);
+
+        const saveRes = await fetch('/api/plants/select', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ plants: sel, location: loc })
+        });
+        if (saveRes.ok) {
+            window.location.href = '/plants';
+        }
+    } catch (err) { console.error(err); }
+}
+</script>
+{% endblock %}

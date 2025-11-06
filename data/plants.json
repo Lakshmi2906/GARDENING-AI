@@ -1,0 +1,8 @@
+{
+  "flowers": ["Rose", "Marigold", "Hibiscus", "Sunflower", "Jasmine", "Petunia", "Zinnia", "Dahlia", "Bougainvillea", "Geranium", "Pansy", "Impatiens"],
+  "fruits": ["Tomato", "Strawberry", "Lemon", "Cherry", "Blueberry", "Chili", "Bell Pepper", "Cucumber", "Eggplant", "Grape", "Orange", "Pomegranate"],
+  "vegetables": ["Spinach", "Coriander", "Carrot", "Lettuce", "Radish", "Kale", "Broccoli", "Cabbage", "Onion", "Garlic", "Beetroot", "Swiss Chard"],
+  "others": ["Mint", "Basil", "Aloe Vera", "Lavender", "Rosemary", "Thyme", "Oregano", "Parsley", "Sage", "Chives", "Lemongrass", "Fern"],
+  "succulents": ["Aloe Vera", "Echeveria", "Sedum", "Jade Plant", "Haworthia", "String of Pearls", "Sempervivum", "Kalanchoe", "Agave"],
+  "houseplants": ["Spider Plant", "Peace Lily", "ZZ Plant", "Philodendron", "Pothos", "Rubber Plant", "Fiddle Leaf Fig", "Monstera", "Chinese Evergreen", "Dracaena"]
+}
